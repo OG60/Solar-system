@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar System Designer</title>
+<style>
+:root{--bg:#081426;--panel:#10243c;--panel2:#142d49;--line:#2b4968;--cyan:#59d7ef;--text:#eef7ff;--muted:#a8bfd2;--warn:#ffc66d;--good:#7be0b0}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#071120,#0b1d34 60%,#081426);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px max(18px,calc((100vw - 1180px)/2));border-bottom:1px solid #23405e;background:#0b1a2c}
+h1{margin:0;font-size:clamp(25px,4vw,36px)}header p{margin:5px 0 0;color:var(--muted)}
+main{max-width:1180px;margin:auto;padding:20px 16px 48px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+button,.tab{border:1px solid var(--line);background:#112842;color:var(--text);border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer}
+.tab.active,button.primary{background:#12617b;border-color:#3ac4df}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:linear-gradient(160deg,#132b46,#0e2138);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 10px 28px #0002}
+.card h2,.card h3{margin:0 0 12px}.card h2{font-size:18px}.card h3{font-size:15px;color:#bcefff}
+.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+.metric{font-size:27px;font-weight:800;letter-spacing:-.5px}.muted{color:var(--muted);font-size:13px}.cyan{color:var(--cyan)}.warn{color:var(--warn)}
+label{display:block;color:#c4d6e6;font-size:13px;margin:9px 0 4px}input,select{width:100%;padding:10px;border-radius:9px;border:1px solid #365571;background:#081a2d;color:var(--text);font:inherit}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.statrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #29425b}.statrow:last-child{border:0}
+.diagram{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0}.node{width:min(100%,430px);border:1px solid #47718e;border-radius:12px;padding:12px;text-align:center;background:linear-gradient(130deg,#1b3a58,#10253e);position:relative}
+.node strong{display:block;font-size:15px}.node small{color:#b7d4e8}.arrow{height:22px;border-left:2px solid var(--cyan);position:relative}.arrow:after{content:"";position:absolute;bottom:-1px;left:-5px;border:5px solid transparent;border-top-color:var(--cyan)}
+.split{display:flex;gap:12px;width:min(100%,850px);justify-content:center}.split .node{flex:1;max-width:410px}
+.badge{display:inline-block;padding:3px 8px;border-radius:30px;background:#173d56;color:#9ceaff;font-size:12px;margin:3px}
+.alert{border-left:4px solid var(--warn);background:#352b1b;padding:12px;border-radius:8px;margin:8px 0}.ok{border-left-color:var(--good);background:#153328}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #2b4968}th{color:#bdeeff}
+footer{color:#91a9bd;text-align:center;padding:24px 12px;font-size:12px}
+@media(max-width:760px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.split{flex-direction:column;align-items:center}.split .node{width:100%;flex:auto}.formgrid{grid-template-columns:1fr}.card{padding:14px}}
+@media print{body{background:white;color:#111}.card,.node{background:white;color:#111;box-shadow:none;border-color:#777}.muted,label,small{color:#333!important}.tabs,.actions,header p{display:none}}
+
+.auto-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.auto-table-wrap{overflow-x:auto}
+.auto-table{min-width:610px}
+.auto-table input{min-width:65px;padding:7px}
+.auto-table td{vertical-align:middle}
+.auto-out{font-size:23px;font-weight:800;color:var(--cyan)}
+.smallbtn{padding:6px 9px;font-size:12px}
+
+
+/* Layout refinement */
+header{position:relative;overflow:hidden}
+header:after{content:"";position:absolute;width:240px;height:240px;right:5%;top:-150px;border-radius:50%;background:#35c8e933;filter:blur(3px);pointer-events:none}
+main{padding-top:24px}
+.tabs{padding:5px;background:#091a2c;border:1px solid #1d3853;border-radius:14px;width:max-content;max-width:100%}
+.tab{white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
+.tab:hover{border-color:#54cde7;transform:translateY(-1px)}
+.tabpage{animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+#auto-sizing>.card{padding:clamp(16px,2.5vw,24px)}
+#auto-sizing h2{font-size:21px}
+#auto-sizing .auto-table-wrap{border:1px solid #294762;border-radius:11px;margin-top:14px}
+#auto-sizing .auto-table{border-collapse:separate;border-spacing:0;min-width:680px}
+#auto-sizing .auto-table th{background:#0b2036;position:sticky;top:0}
+#auto-sizing .auto-table td,#auto-sizing .auto-table th{padding:10px}
+#auto-sizing .auto-table tbody tr:last-child td{border-bottom:0}
+#auto-sizing .auto-table input{background:#091a2c}
+#auto-sizing .formgrid{gap:12px 16px}
+#auto-sizing .formgrid>div{background:#0d2035;border:1px solid #29445e;border-radius:10px;padding:10px}
+#auto-sizing .formgrid label{margin-top:0}
+#auto-sizing .grid>.card{min-width:0}
+#auto-sizing .auto-out{font-size:clamp(20px,2.3vw,27px);line-height:1.25;overflow-wrap:anywhere}
+#auto-sizing .card h3{margin-bottom:10px}
+#auto-sizing .actions button{min-height:42px}
+#auto-sizing .alert{line-height:1.55}
+@media(max-width:760px){
+  .tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  .tabs .tab{padding:10px 8px;font-size:13px}
+  #auto-sizing>.card{padding:13px}
+  #auto-sizing .formgrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  #auto-sizing .formgrid{grid-template-columns:1fr}
+}
+
+</style>
+</head>
+<body>
+<header><h1>☀️ Solar System Designer</h1><p>Interactive single-line diagram • system sizing • electrical review</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="overview">System diagram</button>
+<button class="tab" data-tab="settings">Edit system</button>
+<button class="tab" data-tab="checks">Design checks</button>
+<button class="tab" data-tab="auto-sizing">Auto calculator</button>
+</div>
+<section id="overview" class="tabpage">
+<div class="grid">
+<div class="card span3"><div class="muted">PV array capacity</div><div class="metric cyan" id="pvkw">19.80 kWp</div><div class="muted" id="pvcount">36 panels × 550 W</div></div>
+<div class="card span3"><div class="muted">Inverter rating</div><div class="metric" id="invkw">10 kW</div><div class="muted" id="invphase">3-phase • 415 V</div></div>
+<div class="card span3"><div class="muted">Battery nominal energy</div><div class="metric" id="batkwh">9.60 kWh</div><div class="muted" id="batdetail">48 V • 200 Ah</div></div>
+<div class="card span3"><div class="muted">PV to inverter ratio</div><div class="metric" id="ratio">1.98×</div><div class="muted">DC array / AC inverter</div></div>
+<div class="card span12">
+<h2>System single-line diagram</h2>
+<div class="diagram">
+<div class="split">
+<div class="node"><strong>☀️ Solar PV Array A</strong><span class="badge" id="arrA">18 × 550 W</span><small id="arrAconfig">2 strings × 9 panels in series</small></div>
+<div class="node"><strong>☀️ Solar PV Array B</strong><span class="badge" id="arrB">18 × 550 W</span><small id="arrBconfig">2 strings × 9 panels in series</small></div>
+</div>
+<div class="arrow"></div><div class="node"><strong>DC Combiner / Protection</strong><small id="combiner">4 calculated strings • diagram label says 2 string inputs</small></div>
+<div class="arrow"></div><div class="node"><strong>DC Isolator / Breaker</strong><small>Rating must be selected from module Isc, string count and inverter limits</small></div>
+<div class="arrow"></div>
+<div class="split">
+<div class="node"><strong>⚡ 3-Phase Hybrid Inverter</strong><span class="badge" id="diagramInv">10 kW • 415 V</span><small>PV input • battery input • AC output</small></div>
+<div class="node"><strong>🔋 Battery Bank</strong><span class="badge" id="diagramBat">4 × 12 V 200 Ah in series</span><small id="batteryDiagram">48 V • 200 Ah • 9.6 kWh nominal</small></div>
+</div>
+<div class="arrow"></div><div class="node"><strong>4-Pole AC Breaker / Protection</strong><small>Breaker and cable sizing subject to inverter output current and installation conditions</small></div>
+<div class="arrow"></div><div class="node"><strong>3-Phase AC Distribution Board</strong><small id="db">415 V • 50 Hz • R / Y / B / Neutral</small></div>
+<div class="arrow"></div>
+<div class="split">
+<div class="node"><strong>🏠 Building Loads</strong><small>R • Y • B phase circuits</small></div>
+<div class="node"><strong>⇄ Utility Grid / Net Meter</strong><small>Grid connection subject to utility approval and anti-islanding protection</small></div>
+</div>
+</div>
+<div class="muted">Diagram is a functional concept. Earthing, surge protection, AC/DC isolators, fuses, neutral/earth arrangement and exact protection coordination must be designed for the actual equipment and local rules.</div>
+</div>
+</div>
+</section>
+<section id="settings" class="tabpage hidden">
+<div class="grid">
+<div class="card span6"><h2>Solar panel configuration</h2><div class="formgrid">
+<div><label>Panel wattage (W)</label><input id="panelW" type="number" min="1" value="550"></div>
+<div><label>Number of PV arrays</label><input id="arrays" type="number" min="1" value="2"></div>
+<div><label>Panels per array</label><input id="panels" type="number" min="1" value="18"></div>
+<div><label>Panels in series per string</label><input id="series" type="number" min="1" value="9"></div>
+</div><p class="muted">Strings per array are calculated as panels per array ÷ panels in series. Use whole numbers only.</p></div>
+<div class="card span6"><h2>Inverter configuration</h2><div class="formgrid">
+<div><label>Inverter rating (kW)</label><input id="inverter" type="number" min="0.1" step=".1" value="10"></div>
+<div><label>Phase system</label><select id="phase"><option value="3">3-phase</option><option value="1">Single-phase</option></select></div>
+<div><label>AC line voltage (V)</label><input id="acV" type="number" min="1" value="415"></div>
+<div><label>Frequency (Hz)</label><input id="hz" type="number" min="1" value="50"></div>
+</div></div>
+<div class="card span6"><h2>Battery bank</h2><div class="formgrid">
+<div><label>Battery quantity</label><input id="bqty" type="number" min="1" value="4"></div>
+<div><label>Battery voltage (V)</label><input id="bvolt" type="number" min="1" value="12"></div>
+<div><label>Battery capacity (Ah)</label><input id="bah" type="number" min="1" value="200"></div>
+<div><label>Connection</label><select id="bconn"><option value="series">All in series</option><option value="parallel">All in parallel</option></select></div>
+</div></div>
+<div class="card span6"><h2>Quick results</h2>
+<div class="statrow"><span>Total PV panels</span><strong id="rPanels">36</strong></div>
+<div class="statrow"><span>Total PV power</span><strong id="rPV">19.80 kWp</strong></div>
+<div class="statrow"><span>Calculated strings</span><strong id="rStrings">4</strong></div>
+<div class="statrow"><span>Battery bank</span><strong id="rBank">48 V / 200 Ah</strong></div>
+<div class="statrow"><span>Nominal battery energy</span><strong id="rEnergy">9.60 kWh</strong></div>
+<div class="actions"><button class="primary" onclick="update()">Update diagram</button><button onclick="window.print()">Print / Save PDF</button><button onclick="resetAll()">Reset example</button></div>
+</div>
+</div>
+</section>
+<section id="checks" class="tabpage hidden">
+<div class="grid"><div class="card span12"><h2>Automatic design review</h2><p class="muted">These checks identify items to verify; they do not certify the installation.</p><div id="warnings"></div></div>
+<div class="card span12"><h2>Important information still required</h2>
+<table><thead><tr><th>Item</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>Panel Voc, Vmp, Isc and Imp</td><td>String voltage, current, cold-weather maximum voltage and protection sizing.</td></tr>
+<tr><td>Inverter make/model datasheet</td><td>Maximum PV voltage/current, MPPT range, battery current and AC output current.</td></tr>
+<tr><td>Battery chemistry and datasheet</td><td>Permitted charge/discharge current, BMS limits, usable energy and low-voltage settings.</td></tr>
+<tr><td>Cable lengths and installation method</td><td>Voltage drop, ampacity, grouping, ambient temperature and protection coordination.</td></tr>
+<tr><td>Earthing, SPD and grid requirements</td><td>Fault protection, lightning/surge protection and safe utility interconnection.</td></tr>
+</tbody></table></div></div>
+</section>
+
+<section id="auto-sizing" class="tabpage hidden">
+<div class="card">
+<h2>⚙️ Automatic Solar System Sizing</h2>
+<div class="badge">LIVE CALCULATIONS</div> <div class="badge">LOAD → INVERTER → BATTERY → PANELS</div>
+<p class="muted">Enter your appliances and operating hours. The app recalculates the load, inverter estimate, battery bank and solar panel requirement whenever you change a value.</p>
+<div class="auto-table-wrap">
+<table class="auto-table" id="loadTable">
+<thead><tr><th>Appliance</th><th>Quantity</th><th>Watts each</th><th>Hours/day</th><th>Running watts</th><th></th></tr></thead>
+<tbody id="loadRows">
+<tr><td><input aria-label="Appliance" value="LED bulbs"></td><td><input type="number" min="0" value="10"></td><td><input type="number" min="0" value="12"></td><td><input type="number" min="0" step=".1" value="6"></td><td class="row-watts">120 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr>
+<tr><td><input aria-label="Appliance" value="Fans"></td><td><input type="number" min="0" value="4"></td><td><input type="number" min="0" value="75"></td><td><input type="number" min="0" step=".1" value="8"></td><td class="row-watts">300 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr>
+<tr><td><input aria-label="Appliance" value="Television"></td><td><input type="number" min="0" value="1"></td><td><input type="number" min="0" value="100"></td><td><input type="number" min="0" step=".1" value="5"></td><td class="row-watts">100 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr>
+<tr><td><input aria-label="Appliance" value="Refrigerator"></td><td><input type="number" min="0" value="1"></td><td><input type="number" min="0" value="250"></td><td><input type="number" min="0" step=".1" value="10"></td><td class="row-watts">250 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr>
+</tbody></table>
+</div>
+<div class="actions"><button type="button" class="primary" onclick="addLoad()">+ Add appliance</button><button type="button" onclick="resetLoads()">Reset sample loads</button></div>
+<div class="formgrid" style="margin-top:14px">
+<div><label>Required backup time (hours)</label><input id="backupHours" type="number" min=".1" step=".5" value="8"></div>
+<div><label>Average peak-sun hours/day</label><input id="sunHours" type="number" min=".1" step=".1" value="5"></div>
+<div><label>Battery system voltage (V)</label><select id="autoBatteryV"><option>24</option><option selected>48</option><option>96</option><option>高</option></select></div>
+<div><label>Usable battery depth of discharge (%)</label><input id="dod" type="number" min="1" max="100" value="80"></div>
+<div><label>Inverter efficiency (%)</label><input id="invEff" type="number" min="1" max="100" value="90"></div>
+<div><label>Solar system efficiency (%)</label><input id="solarEff" type="number" min="1" max="100" value="80"></div>
+<div><label>Panel rating (W)</label><input id="autoPanelW" type="number" min="1" value="550"></div>
+<div><label>Design reserve (%)</label><input id="reserve" type="number" min="0" max="100" value="25"></div>
+</div>
+<div class="grid" style="margin-top:16px">
+<div class="card span3"><div class="muted">Total running load</div><div class="auto-out" id="autoLoad">770 W</div></div>
+<div class="card span3"><div class="muted">Daily energy use</div><div class="auto-out" id="autoDaily">3.47 kWh</div></div>
+<div class="card span3"><div class="muted">Suggested inverter minimum</div><div class="auto-out" id="autoInv">1.0 kW</div></div>
+<div class="card span3"><div class="muted">Suggested PV array</div><div class="auto-out" id="autoPV">0.87 kWp</div></div>
+<div class="card span6"><h3>Battery recommendation</h3><div class="auto-out" id="autoBattery">48 V • 179 Ah</div><div class="muted" id="autoBatteryKwh">8.60 kWh nominal capacity required</div></div>
+<div class="card span6"><h3>Solar panel recommendation</h3><div class="auto-out" id="autoPanels">2 × 550 W panels</div><div class="muted" id="autoPanelNote">Estimated panel quantity, rounded up.</div></div>
+<div class="card span12"><h3>Automatic calculation notes</h3><div id="autoNotes"></div></div>
+</div>
+</div>
+</section>
+
+</main>
+<footer>Solar System Designer • Planning tool only • Have a qualified solar/electrical professional verify the final design before installation.</footer>
+<script>
+const ids=['panelW','arrays','panels','series','inverter','phase','acV','hz','bqty','bvolt','bah','bconn'];
+function n(id){return Number(document.getElementById(id).value)||0}
+function fmt(x,d=2){return Number(x).toFixed(d)}
+function update(){
+ const pw=n('panelW'),a=n('arrays'),p=n('panels'),s=n('series'),inv=n('inverter'),ph=n('phase'),ac=n('acV'),hz=n('hz'),q=n('bqty'),v=n('bvolt'),ah=n('bah'),conn=document.getElementById('bconn').value;
+ const total=p*a,strings=(s>0&&p%s===0)?(p/s)*a:NaN,pv=total*pw/1000;
+ const bv=conn==='series'?v*q:v,ba=conn==='series'?ah:ah*q,energy=bv*ba/1000;
+ document.getElementById('pvkw').textContent=fmt(pv)+' kWp';document.getElementById('pvcount').textContent=total+' panels × '+pw+' W';
+ document.getElementById('invkw').textContent=fmt(inv,1)+' kW';document.getElementById('invphase').textContent=(ph==3?'3-phase':'Single-phase')+' • '+ac+' V';
+ document.getElementById('batkwh').textContent=fmt(energy)+' kWh';document.getElementById('batdetail').textContent=bv+' V • '+ba+' Ah';
+ document.getElementById('ratio').textContent=inv?fmt(pv/inv)+'×':'—';
+ document.getElementById('arrA').textContent=p+' × '+pw+' W';document.getElementById('arrB').textContent=p+' × '+pw+' W';
+ let config=Number.isFinite(strings)?(p/s)+' strings × '+s+' panels in series':'Invalid series configuration';
+ document.getElementById('arrAconfig').textContent=config;document.getElementById('arrBconfig').textContent=config;
+ document.getElementById('combiner').textContent=(Number.isFinite(strings)?strings+' calculated strings':'String count cannot be calculated')+' • diagram label says 2 string inputs';
+ document.getElementById('diagramInv').textContent=fmt(inv,1)+' kW • '+ac+' V';document.getElementById('diagramBat').textContent=q+' × '+v+' V '+ah+' Ah '+conn;
+ document.getElementById('batteryDiagram').textContent=bv+' V • '+ba+' Ah • '+fmt(energy)+' kWh nominal';
+ document.getElementById('db').textContent=ac+' V • '+hz+' Hz • '+(ph==3?'R / Y / B / Neutral':'Live / Neutral');
+ document.getElementById('rPanels').textContent=total;document.getElementById('rPV').textContent=fmt(pv)+' kWp';document.getElementById('rStrings').textContent=Number.isFinite(strings)?strings:'Check values';
+ document.getElementById('rBank').textContent=bv+' V / '+ba+' Ah';document.getElementById('rEnergy').textContent=fmt(energy)+' kWh';
+ const w=[];
+ if(!pw||!a||!p||!s||s>p||p%s!==0)w.push('Panel/string configuration is not a whole-number arrangement. Adjust panels per array and panels in series.');
+ if(Number.isFinite(strings)&&strings!==2)w.push('The diagram shows a 2-string combiner, but the entered array arrangement calculates '+strings+' strings. Confirm the actual number of strings and combiner inputs.');
+ if(inv===10&&pv>0&&pv/inv>1.5)w.push('PV array is '+fmt(pv/inv)+' times the inverter rating. Confirm the inverter maximum PV array power and permitted DC/AC ratio.');
+ if(bv===48&&inv>=8)w.push('A 48 V battery bus supplying a '+inv+' kW inverter can involve very high DC current. The diagram’s 6 mm² battery cable must not be assumed adequate; calculate cable, fuse and isolator ratings from the inverter datasheet and installation conditions.');
+ if(q===4&&v===12&&conn==='series')w.push('Four 12 V, 200 Ah batteries in series produce 48 V, 200 Ah (9.6 kWh nominal), not 48 V, 800 Ah.');
+ if(ph==3&&ac===415)w.push('For a 10 kW, 415 V three-phase output, estimated line current is about '+fmt(inv*1000/(Math.sqrt(3)*ac))+' A at power factor 1. Actual current depends on power factor and inverter rating.');
+ w.push('The source diagram labels each PV array as 18 panels but describes only 9 panels in series. That implies 2 parallel strings per array; with two arrays, 4 strings total. Confirm whether that is what was intended.');
+ document.getElementById('warnings').innerHTML=w.map(x=>'<div class="alert">'+x+'</div>').join('')+'<div class="alert ok">Do not select breakers or cable sizes from this illustration alone. Use actual equipment datasheets, calculated fault/current values, cable route/installation conditions and applicable electrical standards.</div>';
+}
+function resetAll(){const vals={panelW:550,arrays:2,panels:18,series:9,inverter:10,phase:3,acV:415,hz:50,bqty:4,bvolt:12,bah:200,bconn:'series'};for(const [k,v] of Object.entries(vals))document.getElementById(k).value=v;update()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tabpage').forEach(x=>x.classList.add('hidden'));b.classList.add('active');const panel=document.getElementById(b.dataset.tab);panel.classList.remove('hidden');if(window.innerWidth<600)panel.scrollIntoView({behavior:'smooth',block:'start'});}));
+ids.forEach(id=>document.getElementById(id).addEventListener('input',update));update();
+</script>
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const num=(el, fallback=0)=>Math.max(0,Number(el&&el.value)||fallback);
+ function rows(){return Array.from($('loadRows').rows)}
+ window.addLoad=function(){
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td><input aria-label="Appliance" value="New appliance"></td><td><input type="number" min="0" value="1"></td><td><input type="number" min="0" value="100"></td><td><input type="number" min="0" step=".1" value="1"></td><td class="row-watts">100 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td>';
+  $('loadRows').appendChild(tr); tr.querySelectorAll('input').forEach(x=>x.addEventListener('input',calculateAuto)); calculateAuto();
+ };
+ window.removeLoad=function(btn){if(rows().length>1){btn.closest('tr').remove();calculateAuto()}};
+ window.resetLoads=function(){
+  $('loadRows').innerHTML='<tr><td><input aria-label="Appliance" value="LED bulbs"></td><td><input type="number" min="0" value="10"></td><td><input type="number" min="0" value="12"></td><td><input type="number" min="0" step=".1" value="6"></td><td class="row-watts">120 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr><tr><td><input aria-label="Appliance" value="Fans"></td><td><input type="number" min="0" value="4"></td><td><input type="number" min="0" value="75"></td><td><input type="number" min="0" step=".1" value="8"></td><td class="row-watts">300 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr><tr><td><input aria-label="Appliance" value="Television"></td><td><input type="number" min="0" value="1"></td><td><input type="number" min="0" value="100"></td><td><input type="number" min="0" step=".1" value="5"></td><td class="row-watts">100 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr><tr><td><input aria-label="Appliance" value="Refrigerator"></td><td><input type="number" min="0" value="1"></td><td><input type="number" min="0" value="250"></td><td><input type="number" min="0" step=".1" value="10"></td><td class="row-watts">250 W</td><td><button class="smallbtn" type="button" onclick="removeLoad(this)">Remove</button></td></tr>';
+  bindRows();calculateAuto();
+ };
+ function bindRows(){rows().forEach(r=>r.querySelectorAll('input').forEach(x=>x.addEventListener('input',calculateAuto)))}
+ function niceSize(kw){const sizes=[1,1.5,2,3,3.5,5,6,8,10,12,15,20,25,30,40,50,60,80,100];return sizes.find(x=>x>=kw)||Math.ceil(kw/10)*10}
+ function calculateAuto(){
+  let running=0,dailyWh=0;
+  rows().forEach(r=>{
+   const inputs=r.querySelectorAll('input'),qty=num(inputs[1]),watts=num(inputs[2]),hours=Math.min(24,num(inputs[3]));
+   const rowW=qty*watts;running+=rowW;dailyWh+=rowW*hours;
+   r.querySelector('.row-watts').textContent=Math.round(rowW)+' W';
+  });
+  const backup=num($('backupHours'),8),sun=num($('sunHours'),5),bv=num($('autoBatteryV'),48);
+  const dod=Math.min(100,num($('dod'),80))/100,ie=Math.min(100,num($('invEff'),90))/100,se=Math.min(100,num($('solarEff'),80))/100;
+  const panelW=num($('autoPanelW'),550),reserve=num($('reserve'),25)/100;
+  const dailyKwh=dailyWh/1000;
+  const inverterKw=niceSize((running/1000)*(1+reserve)/Math.max(ie,.01));
+  const batteryKwh=(running*backup/1000)/Math.max(dod*ie,.01);
+  const batteryAh=(batteryKwh*1000)/Math.max(bv,.1);
+  const pvKw=(dailyKwh/Math.max(sun*se,.01))*(1+reserve);
+  const panelCount=Math.ceil(pvKw*1000/Math.max(panelW,1));
+  $('autoLoad').textContent=Math.round(running).toLocaleString()+' W';
+  $('autoDaily').textContent=dailyKwh.toFixed(2)+' kWh';
+  $('autoInv').textContent=inverterKw.toFixed(inverterKw<10?1:0)+' kW';
+  $('autoPV').textContent=pvKw.toFixed(2)+' kWp';
+  $('autoBattery').textContent=bv+' V • '+Math.ceil(batteryAh)+' Ah';
+  $('autoBatteryKwh').textContent=batteryKwh.toFixed(2)+' kWh nominal capacity estimate';
+  $('autoPanels').textContent=panelCount+' × '+panelW+' W panels';
+  $('autoPanelNote').textContent='Installed array estimate: '+(panelCount*panelW/1000).toFixed(2)+' kWp. String layout requires panel and inverter datasheets.';
+  let notes=[];
+  if(running===0)notes.push('Enter at least one appliance with a quantity and wattage above zero.');
+  if(running>0)notes.push('Inverter estimate uses total simultaneous running watts plus the reserve and inverter-efficiency allowance. Motor starting/surge current is not yet included; pumps, compressors and air conditioners may require a larger inverter.');
+  notes.push('Battery estimate assumes the full entered running load operates for the entire backup period. If only some appliances run together, enter only the intended backup loads.');
+  notes.push('PV estimate uses daily energy, peak-sun hours, system efficiency and reserve. Weather, shading, roof direction and seasonal sunlight can change actual production.');
+  notes.push('These are preliminary estimates, not final equipment selections. Battery parallel/series layout, charge current, panel strings, MPPT limits, cables, fuses, breakers, surge protection and earthing must be checked against the exact equipment datasheets and applicable standards.');
+  $('autoNotes').innerHTML=notes.map(t=>'<div class="alert">'+t+'</div>').join('');
+ }
+ ['backupHours','sunHours','autoBatteryV','dod','invEff','solarEff','autoPanelW','reserve'].forEach(id=>$(id).addEventListener('input',calculateAuto));
+ bindRows();calculateAuto();
+})();
+</script>
+
+</body></html>
